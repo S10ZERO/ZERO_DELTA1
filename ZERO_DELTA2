@@ -1,0 +1,594 @@
+--[[
+    SWILL UNIVERSAL SCRIPT FOR [CURE] VIOLENCE DISTRICT
+    Protocol: Full Working Response
+    Menu: ZERO_DELTA | Toggle: F12 (PC) / Draggable Button (Mobile)
+    Sections: ESP | Survivor | Killer
+]]
+
+local player = game.Players.LocalPlayer
+local camera = workspace.CurrentCamera
+local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
+
+-- // MOBILE DETECTION
+local isMobile = GuiService:IsTenFootInterface() or UserInputService.TouchEnabled
+
+-- // MAIN GUI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Parent = game.CoreGui
+ScreenGui.Name = "ZERO_DELTA_MENU"
+ScreenGui.ResetOnSpawn = false
+
+-- // MOBILE TOGGLE BUTTON (Draggable)
+local MobileButton = Instance.new("TextButton")
+MobileButton.Parent = ScreenGui
+MobileButton.Size = UDim2.new(0, 120, 0, 40)
+MobileButton.Position = UDim2.new(0.8, 0, 0.5, 0)
+MobileButton.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+MobileButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+MobileButton.Text = "ZERO_DELTA"
+MobileButton.Font = Enum.Font.SourceSansBold
+MobileButton.TextSize = 14
+MobileButton.BorderSizePixel = 0
+MobileButton.Visible = isMobile
+MobileButton.ZIndex = 10
+
+-- Dragging logic for mobile button
+local dragging = false
+local dragStart = nil
+local startPos = nil
+
+MobileButton.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPos = MobileButton.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dragging = false
+            end
+        end)
+    end
+end)
+
+MobileButton.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseMovement) then
+        local delta = input.Position - dragStart
+        MobileButton.Position = UDim2.new(
+            startPos.X.Scale,
+            startPos.X.Offset + delta.X,
+            startPos.Y.Scale,
+            startPos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+-- // MAIN MENU FRAME
+local MainFrame = Instance.new("Frame")
+MainFrame.Parent = ScreenGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+MainFrame.BorderSizePixel = 0
+MainFrame.Position = UDim2.new(0.3, 0, 0.15, 0)
+MainFrame.Size = UDim2.new(0, 320, 0, 380)
+MainFrame.Visible = false
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.ZIndex = 5
+
+-- Title Bar
+local TitleBar = Instance.new("Frame")
+TitleBar.Parent = MainFrame
+TitleBar.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+TitleBar.Size = UDim2.new(1, 0, 0, 35)
+TitleBar.BorderSizePixel = 0
+
+local TitleText = Instance.new("TextLabel")
+TitleText.Parent = TitleBar
+TitleText.BackgroundTransparency = 1
+TitleText.Size = UDim2.new(1, 0, 1, 0)
+TitleText.Font = Enum.Font.SourceSansBold
+TitleText.Text = "ZERO_DELTA // CURE DISTRICT"
+TitleText.TextColor3 = Color3.fromRGB(255, 255, 255)
+TitleText.TextSize = 15
+TitleText.TextXAlignment = Enum.TextXAlignment.Center
+
+-- Close Button
+local CloseButton = Instance.new("TextButton")
+CloseButton.Parent = TitleBar
+CloseButton.BackgroundColor3 = Color3.fromRGB(200, 0, 0)
+CloseButton.Size = UDim2.new(0, 35, 0, 35)
+CloseButton.Position = UDim2.new(1, -35, 0, 0)
+CloseButton.Text = "X"
+CloseButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+CloseButton.TextSize = 18
+CloseButton.Font = Enum.Font.SourceSansBold
+CloseButton.BorderSizePixel = 0
+CloseButton.ZIndex = 6
+
+CloseButton.MouseButton1Click:Connect(function()
+    MainFrame.Visible = false
+end)
+
+MobileButton.MouseButton1Click:Connect(function()
+    MainFrame.Visible = not MainFrame.Visible
+end)
+
+-- // TAB SYSTEM
+local TabFrame = Instance.new("Frame")
+TabFrame.Parent = MainFrame
+TabFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+TabFrame.Size = UDim2.new(1, 0, 0, 35)
+TabFrame.Position = UDim2.new(0, 0, 0, 35)
+TabFrame.BorderSizePixel = 0
+
+local ContentFrame = Instance.new("Frame")
+ContentFrame.Parent = MainFrame
+ContentFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+ContentFrame.Size = UDim2.new(1, 0, 1, -70)
+ContentFrame.Position = UDim2.new(0, 0, 0, 70)
+ContentFrame.BorderSizePixel = 0
+
+-- Tab Buttons
+local tabs = {}
+local tabContents = {}
+
+local function createTab(name, position)
+    local tab = Instance.new("TextButton")
+    tab.Parent = TabFrame
+    tab.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    tab.Size = UDim2.new(1/3, -2, 1, 0)
+    tab.Position = UDim2.new(position * (1/3), 0, 0, 0)
+    tab.Text = name
+    tab.TextColor3 = Color3.fromRGB(200, 200, 200)
+    tab.Font = Enum.Font.SourceSansBold
+    tab.TextSize = 14
+    tab.BorderSizePixel = 0
+
+    local content = Instance.new("ScrollingFrame")
+    content.Parent = ContentFrame
+    content.BackgroundTransparency = 1
+    content.Size = UDim2.new(1, 0, 1, 0)
+    content.Visible = false
+    content.ScrollBarThickness = 5
+    content.ScrollBarImageColor3 = Color3.fromRGB(150, 0, 0)
+    content.CanvasSize = UDim2.new(0, 0, 0, 0)
+
+    local contentList = Instance.new("UIListLayout")
+    contentList.Parent = content
+    contentList.Padding = UDim.new(0, 5)
+    contentList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+    contentList.SortOrder = Enum.SortOrder.LayoutOrder
+
+    tab.MouseButton1Click:Connect(function()
+        for _, t in pairs(tabs) do
+            t.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+            t.TextColor3 = Color3.fromRGB(200, 200, 200)
+        end
+        for _, c in pairs(tabContents) do
+            c.Visible = false
+        end
+        tab.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+        tab.TextColor3 = Color3.fromRGB(255, 255, 255)
+        content.Visible = true
+        content.CanvasSize = UDim2.new(0, 0, 0, contentList.AbsoluteContentSize.Y + 10)
+    end)
+
+    table.insert(tabs, tab)
+    table.insert(tabContents, content)
+    return content, contentList
+end
+
+local espContent, espList = createTab("ESP", 0)
+local survivorContent, survList = createTab("Survivor", 1)
+local killerContent, killList = createTab("Killer", 2)
+
+-- Select first tab by default
+tabs[1].BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+tabs[1].TextColor3 = Color3.fromRGB(255, 255, 255)
+tabContents[1].Visible = true
+
+-- // BUTTON CREATOR
+local function createToggleButton(name, parent, list, yOffset)
+    local btn = Instance.new("TextButton")
+    btn.Parent = parent
+    btn.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+    btn.Size = UDim2.new(0.9, 0, 0, 35)
+    btn.Text = name .. ": OFF"
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Font = Enum.Font.SourceSans
+    btn.TextSize = 13
+    btn.BorderSizePixel = 0
+    btn.ZIndex = 6
+    btn.LayoutOrder = yOffset or 1
+
+    parent.CanvasSize = UDim2.new(0, 0, 0, list.AbsoluteContentSize.Y + 10)
+
+    return btn
+end
+
+-- // ESP SECTION BUTTONS
+local ESPSurvivorToggle = createToggleButton("ESP Survivor", espContent, espList, 1)
+local ESPKillerToggle = createToggleButton("ESP Killer", espContent, espList, 2)
+local ESPGenToggle = createToggleButton("ESP Generator", espContent, espList, 3)
+
+-- // SURVIVOR SECTION BUTTONS
+local NoclipToggle = createToggleButton("Noclip", survivorContent, survList, 1)
+local BrightToggle = createToggleButton("Brightness", survivorContent, survList, 2)
+local FogToggle = createToggleButton("No Fog", survivorContent, survList, 3)
+local TpGenToggle = createToggleButton("TP Generator", survivorContent, survList, 4)
+local InvisToggle = createToggleButton("Invisibility", survivorContent, survList, 5)
+local SpeedToggle = createToggleButton("Speed Boost (40)", survivorContent, survList, 6)
+
+-- // KILLER SECTION BUTTONS
+local KillAuraToggle = createToggleButton("Kill Aura (15m)", killerContent, killList, 1)
+
+-- Update canvas sizes
+espContent.CanvasSize = UDim2.new(0, 0, 0, espList.AbsoluteContentSize.Y + 10)
+survivorContent.CanvasSize = UDim2.new(0, 0, 0, survList.AbsoluteContentSize.Y + 10)
+killerContent.CanvasSize = UDim2.new(0, 0, 0, killList.AbsoluteContentSize.Y + 10)
+
+-- // TOGGLE MENU LOGIC
+local function toggleMenu()
+    MainFrame.Visible = not MainFrame.Visible
+end
+
+-- F12 for PC
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    if input.KeyCode == Enum.KeyCode.F12 then
+        toggleMenu()
+    end
+end)
+
+-- Mobile button click
+MobileButton.MouseButton1Click:Connect(function()
+    toggleMenu()
+end)
+
+-- ====================================================
+-- // FUNCTIONS IMPLEMENTATION
+-- ====================================================
+
+-- // KILL AURA (15 METERS)
+local killAuraEnabled = false
+KillAuraToggle.MouseButton1Click:Connect(function()
+    killAuraEnabled = not killAuraEnabled
+    KillAuraToggle.Text = killAuraEnabled and "Kill Aura (15m): ON" or "Kill Aura (15m): OFF"
+    KillAuraToggle.BackgroundColor3 = killAuraEnabled and Color3.fromRGB(150, 0, 0) or Color3.fromRGB(45, 45, 45)
+    if killAuraEnabled then
+        task.spawn(function()
+            while killAuraEnabled do
+                local myChar = player.Character
+                if myChar and myChar:FindFirstChild("HumanoidRootPart") then
+                    local myRoot = myChar.HumanoidRootPart
+                    for _, v in pairs(workspace:GetChildren()) do
+                        if v:IsA("Model") and v:FindFirstChild("Humanoid") and v:FindFirstChild("HumanoidRootPart") then
+                            local hum = v.Humanoid
+                            if hum.Health > 0 and v ~= myChar then
+                                local dist = (myRoot.Position - v.HumanoidRootPart.Position).Magnitude
+                                if dist <= 15 then
+                                    hum:TakeDamage(hum.MaxHealth)
+                                    hum.Health = 0
+                                end
+                            end
+                        end
+                    end
+                end
+                task.wait(0.3)
+            end
+        end)
+    end
+end)
+
+-- // SPEED BOOST (WalkSpeed 40)
+local speedEnabled = false
+local defaultSpeed = 16
+SpeedToggle.MouseButton1Click:Connect(function()
+    speedEnabled = not speedEnabled
+    SpeedToggle.Text = speedEnabled and "Speed Boost (40): ON" or "Speed Boost (40): OFF"
+    SpeedToggle.BackgroundColor3 = speedEnabled and Color3.fromRGB(150, 0, 0) or Color3.fromRGB(45, 45, 45)
+    if speedEnabled then
+        task.spawn(function()
+            while speedEnabled do
+                local char = player.Character
+                if char and char:FindFirstChild("Humanoid") then
+                    if defaultSpeed == 16 then
+                        defaultSpeed = char.Humanoid.WalkSpeed
+                    end
+                    char.Humanoid.WalkSpeed = 40
+                end
+                task.wait(0.1)
+            end
+        end)
+    else
+        local char = player.Character
+        if char and char:FindFirstChild("Humanoid") then
+            char.Humanoid.WalkSpeed = defaultSpeed
+        end
+    end
+end)
+
+-- // INVISIBILITY
+local invisEnabled = false
+local invisTransparency = {}
+InvisToggle.MouseButton1Click:Connect(function()
+    invisEnabled = not invisEnabled
+    InvisToggle.Text = invisEnabled and "Invisibility: ON" or "Invisibility: OFF"
+    InvisToggle.BackgroundColor3 = invisEnabled and Color3.fromRGB(150, 0, 0) or Color3.fromRGB(45, 45, 45)
+    if invisEnabled then
+        task.spawn(function()
+            while invisEnabled do
+                local char = player.Character
+                if char then
+                    for _, part in pairs(char:GetDescendants()) do
+                        if part:IsA("BasePart") and part.Transparency < 1 then
+                            if not invisTransparency[part] then
+                                invisTransparency[part] = part.Transparency
+                            end
+                            part.Transparency = 0.9
+                        end
+                        if part:IsA("Decal") or part:IsA("Texture") then
+                            if not invisTransparency[part] then
+                                invisTransparency[part] = part.Transparency
+                            end
+                            part.Transparency = 0.9
+                        end
+                    end
+                    if char:FindFirstChild("Head") then
+                        local head = char.Head
+                        if head:FindFirstChild("BillboardGui") then
+                            head.BillboardGui.Enabled = false
+                        end
+                    end
+                end
+                task.wait(0.3)
+            end
+        end)
+    else
+        local char = player.Character
+        if char then
+            for part, originalTrans in pairs(invisTransparency) do
+                if part and part.Parent then
+                    part.Transparency = originalTrans
+                end
+            end
+            invisTransparency = {}
+            if char:FindFirstChild("Head") and char.Head:FindFirstChild("BillboardGui") then
+                char.Head.BillboardGui.Enabled = true
+            end
+        end
+    end
+end)
+
+-- // ESP SYSTEM
+local espSurvivorEnabled = false
+local espKillerEnabled = false
+local espGenEnabled = false
+local espSurvivorObjects = {}
+local espKillerObjects = {}
+local espGenObjects = {}
+
+local function clearESP(table)
+    for _, obj in pairs(table) do
+        obj:Destroy()
+    end
+    for k in pairs(table) do
+        table[k] = nil
+    end
+end
+
+local function getPlayerType(model)
+    local hum = model:FindFirstChild("Humanoid")
+    if not hum then return nil end
+    local name = model.Name:lower()
+    if name:find("survivor") or name:find("surv") then return "Survivor" end
+    if name:find("killer") or name:find("kill") or name:find("murder") then return "Killer" end
+    for _, part in pairs(model:GetChildren()) do
+        if part:IsA("BasePart") then
+            local color = part.BrickColor.Name
+            if color == "Bright blue" or color == "Cyan" or color == "Toothpaste" then return "Survivor" end
+            if color == "Bright red" or color == "Crimson" or color == "Really red" then return "Killer" end
+        end
+        if part:IsA("Shirt") then
+            local shirtId = part.ShirtTemplate
+            if shirtId and shirtId:find("survivor") then return "Survivor" end
+        end
+    end
+    if hum.DisplayName:lower():find("survivor") then return "Survivor" end
+    if hum.DisplayName:lower():find("killer") then return "Killer" end
+    return nil
+end
+
+-- ESP Survivor
+ESPSurvivorToggle.MouseButton1Click:Connect(function()
+    espSurvivorEnabled = not espSurvivorEnabled
+    ESPSurvivorToggle.Text = espSurvivorEnabled and "ESP Survivor: ON" or "ESP Survivor: OFF"
+    ESPSurvivorToggle.BackgroundColor3 = espSurvivorEnabled and Color3.fromRGB(150, 0, 0) or Color3.fromRGB(45, 45, 45)
+    if espSurvivorEnabled then
+        task.spawn(function()
+            while espSurvivorEnabled do
+                for _, v in pairs(workspace:GetChildren()) do
+                    if v:IsA("Model") and v:FindFirstChild("Humanoid") and v:FindFirstChild("HumanoidRootPart") and v ~= player.Character then
+                        local hum = v.Humanoid
+                        if hum.Health > 0 and not espSurvivorObjects[v] then
+                            local pType = getPlayerType(v)
+                            if pType == "Survivor" then
+                                local highlight = Instance.new("Highlight")
+                                highlight.Parent = v
+                                highlight.Adornee = v
+                                highlight.FillColor = Color3.fromRGB(0, 255, 0)
+                                highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+                                highlight.FillTransparency = 0.4
+                                espSurvivorObjects[v] = highlight
+                            end
+                        end
+                    end
+                end
+                task.wait(1)
+            end
+        end)
+    else
+        clearESP(espSurvivorObjects)
+    end
+end)
+
+-- ESP Killer
+ESPKillerToggle.MouseButton1Click:Connect(function()
+    espKillerEnabled = not espKillerEnabled
+    ESPKillerToggle.Text = espKillerEnabled and "ESP Killer: ON" or "ESP Killer: OFF"
+    ESPKillerToggle.BackgroundColor3 = espKillerEnabled and Color3.fromRGB(150, 0, 0) or Color3.fromRGB(45, 45, 45)
+    if espKillerEnabled then
+        task.spawn(function()
+            while espKillerEnabled do
+                for _, v in pairs(workspace:GetChildren()) do
+                    if v:IsA("Model") and v:FindFirstChild("Humanoid") and v:FindFirstChild("HumanoidRootPart") and v ~= player.Character then
+                        local hum = v.Humanoid
+                        if hum.Health > 0 and not espKillerObjects[v] then
+                            local pType = getPlayerType(v)
+                            if pType == "Killer" then
+                                local highlight = Instance.new("Highlight")
+                                highlight.Parent = v
+                                highlight.Adornee = v
+                                highlight.FillColor = Color3.fromRGB(255, 0, 0)
+                                highlight.OutlineColor = Color3.fromRGB(255, 255, 0)
+                                highlight.FillTransparency = 0.4
+                                espKillerObjects[v] = highlight
+                            end
+                        end
+                    end
+                end
+                task.wait(1)
+            end
+        end)
+    else
+        clearESP(espKillerObjects)
+    end
+end)
+
+-- ESP Generators
+ESPGenToggle.MouseButton1Click:Connect(function()
+    espGenEnabled = not espGenEnabled
+    ESPGenToggle.Text = espGenEnabled and "ESP Generator: ON" or "ESP Generator: OFF"
+    ESPGenToggle.BackgroundColor3 = espGenEnabled and Color3.fromRGB(150, 0, 0) or Color3.fromRGB(45, 45, 45)
+    if espGenEnabled then
+        task.spawn(function()
+            while espGenEnabled do
+                for _, v in pairs(workspace:GetDescendants()) do
+                    if v:IsA("BasePart") and (v.Name:lower():find("generator") or v.Name:lower():find("gen")) and not espGenObjects[v] then
+                        local highlight = Instance.new("Highlight")
+                        highlight.Parent = v
+                        highlight.Adornee = v
+                        highlight.FillColor = Color3.fromRGB(255, 255, 0)
+                        highlight.OutlineColor = Color3.fromRGB(255, 150, 0)
+                        highlight.FillTransparency = 0.3
+                        espGenObjects[v] = highlight
+                    end
+                end
+                task.wait(2)
+            end
+        end)
+    else
+        clearESP(espGenObjects)
+    end
+end)
+
+-- // TP GENERATOR
+TpGenToggle.MouseButton1Click:Connect(function()
+    if player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+        local generator = nil
+        local minDist = 99999
+        for _, v in pairs(workspace:GetDescendants()) do
+            if v:IsA("BasePart") and (v.Name:lower():find("generator") or v.Name:lower():find("gen")) then
+                local dist = (player.Character.HumanoidRootPart.Position - v.Position).Magnitude
+                if dist < minDist then
+                    minDist = dist
+                    generator = v
+                end
+            end
+        end
+        if generator then
+            player.Character.HumanoidRootPart.CFrame = generator.CFrame + Vector3.new(0, 3, 0)
+            TpGenToggle.Text = "TP Generator: DONE"
+            task.wait(1)
+            TpGenToggle.Text = "TP Generator: OFF"
+        else
+            TpGenToggle.Text = "TP Generator: NOT FOUND"
+            task.wait(1)
+            TpGenToggle.Text = "TP Generator: OFF"
+        end
+    end
+end)
+
+-- // NOCLIP
+local noclipEnabled = false
+local noclipConnection = nil
+NoclipToggle.MouseButton1Click:Connect(function()
+    noclipEnabled = not noclipEnabled
+    NoclipToggle.Text = noclipEnabled and "Noclip: ON" or "Noclip: OFF"
+    NoclipToggle.BackgroundColor3 = noclipEnabled and Color3.fromRGB(150, 0, 0) or Color3.fromRGB(45, 45, 45)
+    if noclipEnabled then
+        noclipConnection = RunService.Stepped:Connect(function()
+            if player.Character then
+                for _, part in pairs(player.Character:GetDescendants()) do
+                    if part:IsA("BasePart") then
+                        part.CanCollide = false
+                    end
+                end
+            end
+        end)
+    else
+        if noclipConnection then noclipConnection:Disconnect() end
+        if player.Character then
+            for _, part in pairs(player.Character:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.CanCollide = true
+                end
+            end
+        end
+    end
+end)
+
+-- // NO FOG
+local fogEnabled = false
+FogToggle.MouseButton1Click:Connect(function()
+    fogEnabled = not fogEnabled
+    FogToggle.Text = fogEnabled and "No Fog: ON" or "No Fog: OFF"
+    FogToggle.BackgroundColor3 = fogEnabled and Color3.fromRGB(150, 0, 0) or Color3.fromRGB(45, 45, 45)
+    if fogEnabled then
+        Lighting.FogEnd = 99999
+        Lighting.FogStart = 99999
+        if Lighting:FindFirstChildOfClass("Atmosphere") then
+            Lighting:FindFirstChildOfClass("Atmosphere"):Destroy()
+        end
+    else
+        Lighting.FogEnd = 1000
+        Lighting.FogStart = 100
+    end
+end)
+
+-- // BRIGHTNESS
+local brightEnabled = false
+BrightToggle.MouseButton1Click:Connect(function()
+    brightEnabled = not brightEnabled
+    BrightToggle.Text = brightEnabled and "Brightness: ON" or "Brightness: OFF"
+    BrightToggle.BackgroundColor3 = brightEnabled and Color3.fromRGB(150, 0, 0) or Color3.fromRGB(45, 45, 45)
+    if brightEnabled then
+        Lighting.Brightness = 5
+        Lighting.OutdoorAmbient = Color3.fromRGB(255, 255, 255)
+        Lighting.Ambient = Color3.fromRGB(255, 255, 255)
+        Lighting.ClockTime = 12
+        Lighting.ExposureCompensation = 2
+    else
+        Lighting.Brightness = 1
+        Lighting.OutdoorAmbient = Color3.fromRGB(128, 128, 128)
+        Lighting.Ambient = Color3.fromRGB(100, 100, 100)
+        Lighting.ExposureCompensation = 0
+    end
+end)
+
+-- // INITIAL CANVAS SIZE UPDATE
+espContent.CanvasSize = UDim2.new(0, 0, 0, espList.AbsoluteContentSize.Y + 10)
+survivorContent.CanvasSize = UDim2.new(0, 0, 0, survList.AbsoluteContentSize.Y + 10)
+killerContent.CanvasSize = UDim2.new(0, 0, 0, killList.AbsoluteContentSize.Y + 10)
